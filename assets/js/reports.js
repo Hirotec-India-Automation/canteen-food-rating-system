@@ -6,7 +6,9 @@
  * Good / Average / Poor:
  *   - item ticked as loved          -> Good
  *   - item with a problem picked    -> Poor (problems go in Remarks)
- *   - any other item on the menu    -> the person's overall smiley (5 Good, 3 Average, 1 Poor)
+ *   - any other item on the menu    -> the person's overall smiley (5 Good, 3 Average, 1 Poor),
+ *     EXCEPT when the person picked problems for specific items: then only those items are
+ *     Poor and the rest are left blank (not rated)
  * Rows saved before submission_id existed are grouped by their insert time, and their
  * session is worked out from the time of day (dinner from 18:00 IST).
  */
@@ -168,6 +170,8 @@ function itemVerdict(sub, name) {
   const k = itemKey(name);
   if (sub.problems.has(k)) return { level: 'poor', remarks: sub.problems.get(k).reasons.join(', ') };
   if (sub.liked.has(k)) return { level: 'good', remarks: '' };
+  // Problems were picked for other items only: don't mark this one Poor too
+  if (sub.problems.size) return { level: null, remarks: '' };
   return { level: overallLevel(sub.rating), remarks: '' };
 }
 
@@ -184,7 +188,7 @@ function buildSessions(subs, menus) {
       if (!s.items.has(k)) s.items.set(k, { name, good: 0, average: 0, poor: 0, remarks: new Map() });
       const it = s.items.get(k);
       const v = itemVerdict(sub, name);
-      it[v.level]++;
+      if (v.level) it[v.level]++;
       if (v.remarks) sub.problems.get(k).reasons.forEach(r => it.remarks.set(r, (it.remarks.get(r) || 0) + 1));
     });
   });
@@ -481,7 +485,7 @@ async function exportFeedbackCsv() {
     (items.length ? items : ['']).forEach(name => {
       const v = name ? itemVerdict(sub, name) : { level: overallLevel(sub.rating), remarks: '' };
       lines.push([formatDate(sub.date), sub.time, SESSION_LABEL[sub.meal], sub.employeeId, sub.name, sub.department,
-        LEVEL_BY_KEY[overallLevel(sub.rating)].label, name, LEVEL_BY_KEY[v.level].label, v.remarks].map(q).join(','));
+        LEVEL_BY_KEY[overallLevel(sub.rating)].label, name, (v.level ? LEVEL_BY_KEY[v.level].label : 'Not rated'), v.remarks].map(q).join(','));
     });
   });
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });

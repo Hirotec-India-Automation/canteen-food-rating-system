@@ -107,7 +107,8 @@ Deno.serve(async (req) => {
         it.poor++;
         p.problems.get(k)!.reasons.forEach((r) => it.remarks.set(r, (it.remarks.get(r) ?? 0) + 1));
       } else if (p.liked.has(k)) it.good++;
-      else it[overallLevel(p.rating)]++;
+      // Problems picked for other items only: leave this one unrated instead of Poor
+      else if (!p.problems.size) it[overallLevel(p.rating)]++;
     }
   }
 
@@ -145,7 +146,7 @@ Deno.serve(async (req) => {
     <h3 style="color:#176b9a;margin:20px 0 8px">Every feedback</h3>
     ${peopleRows ? `<table style="border-collapse:collapse;width:100%;font-size:13px"><tr><th style="${th}">Time</th><th style="${th}">E.No</th><th style="${th}">Name</th><th style="${th}">Department</th><th style="${th}">Overall</th><th style="${th}">Loved</th><th style="${th}">Problems</th></tr>${peopleRows}</table>`
       : `<p style="color:#667">No feedback was given for ${session.toLowerCase()} today.</p>`}
-    <p style="color:#8a99ab;font-size:11px;margin-top:20px">Items not ticked by a person take their overall rating. Full forms and Excel are on the admin Reports page.</p>
+    <p style="color:#8a99ab;font-size:11px;margin-top:20px">Items a person did not pick take their overall rating, unless they picked problems for other items (then those are left unrated). Full forms and Excel are on the admin Reports page.</p>
   </div>`;
 
   const smtp = new SMTPClient({

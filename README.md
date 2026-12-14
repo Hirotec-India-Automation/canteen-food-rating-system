@@ -28,7 +28,7 @@ If menu writes fail with `duplicate key value violates unique constraint "daily_
 
 ## Reports and downloads (admin)
 
-The **Reports** tab in `menu.html` (admin login required) shows feedback for a day, month or all time, for lunch, dinner or both: Good/Average/Poor counts, a menu-wise chart, lunch vs dinner, feedback by hour, a menu-wise table for each session against the exact menu served, and every individual feedback. Each person's Good/Average/Poor for a menu item is: *Good* if they ticked it as loved, *Poor* if they picked a problem for it (problems go in Remarks), otherwise their overall smiley. Downloads:
+The **Reports** tab in `menu.html` (admin login required) shows feedback for a day, month or all time, for lunch, dinner or both: Good/Average/Poor counts, a menu-wise chart, lunch vs dinner, feedback by hour, a menu-wise table for each session against the exact menu served, and every individual feedback. Each person's Good/Average/Poor for a menu item is: *Good* if they ticked it as loved, *Poor* if they picked a problem for it (problems go in Remarks), otherwise their overall smiley. Exception: if they picked problems for some items, only those are Poor and the rest are left blank. Downloads:
 
 - **Feedback forms (PDF)**: one Lunch/Dinner Feed Back Form per person in the paper layout (Date, Time, E.No, Name, Dept, each menu item, Good/Average/Poor, Remarks, Signature). Choose *Save as PDF* in the print dialog.
 - **Excel report**: sheets *Feedback forms* (one row per person per item), *Menu summary* and *Menus served*.
