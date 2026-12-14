@@ -34,6 +34,18 @@ create table if not exists feedback (
 alter table feedback add column if not exists feedback_type text;
 alter table feedback add column if not exists food_item text;
 alter table feedback add column if not exists reason text;
+-- Per-submission details (see add_feedback_details.sql for the standalone migration)
+alter table feedback add column if not exists submission_id       uuid;
+alter table feedback add column if not exists meal_type           text;
+alter table feedback add column if not exists submitted_at        timestamptz;
+alter table feedback add column if not exists employee_id         text;
+alter table feedback add column if not exists employee_name       text;
+alter table feedback add column if not exists employee_department text;
+alter table feedback drop constraint if exists feedback_meal_type_check;
+alter table feedback add constraint feedback_meal_type_check
+  check (meal_type is null or meal_type in ('lunch', 'dinner'));
+create index if not exists feedback_submission_idx on feedback (submission_id);
+create index if not exists feedback_date_meal_idx  on feedback (feedback_date, meal_type);
 
 alter table feedback drop constraint if exists feedback_feedback_type_check;
 alter table feedback add constraint feedback_feedback_type_check

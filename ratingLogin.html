@@ -220,7 +220,8 @@
       const password = document.getElementById('password').value.trim();
 
       if (username === "admin" && password === "pass") {
-        alert("Login successful!");
+        // Remembered for this browser tab only; menu.html (admin + reports) checks it
+        sessionStorage.setItem("canteenAdmin", "1");
         window.location.href = "menu.html";
       } else {
         alert("Invalid username or password.");

@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <script>
+    // Admin pages (menus, reports, downloads) need the admin login first
+    if (sessionStorage.getItem("canteenAdmin") !== "1") location.replace("ratingLogin.html");
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
   <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/shim.min.js"></script>
@@ -362,6 +366,35 @@
       margin-top: 20px;
     }
 
+    /* ---- Reports tab ---- */
+    .report-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; text-align: left; }
+    .report-filters label { font-weight: bold; color: #12324a; }
+    .report-filters select, .report-filters input { flex: 0 0 auto; padding: 8px 10px; font-size: 15px; border: 2px solid #ddd; border-radius: 5px; }
+    .report-filters button { margin: 0; }
+    .report-status { color: #536575; font-size: 13px; text-align: left; margin-bottom: 14px; min-height: 18px; }
+    .summary-card .value { font-size: 24px; }
+    .lvl-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: baseline; }
+    .report-empty { padding: 40px; color: #667788; background: #f4f7f9; border-radius: 10px; }
+    .report-chart { background: #fff; border: 1px solid #e1e8ee; border-radius: 10px; padding: 14px 16px; text-align: left; min-width: 0; }
+    .report-chart h4 { color: #12324a; font-size: 15px; margin-bottom: 8px; }
+    .report-chart.wide { margin-bottom: 16px; }
+    .report-chart-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .chart-wrap { position: relative; width: 100%; }
+    .chart-note { color: #666; font-size: 12px; margin-top: 6px; }
+    .report-heading { text-align: left; color: #176b9a; margin: 26px 0 10px; font-size: 18px; }
+    .session-card { background: #f8fafc; border: 1px solid #dce6ee; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; text-align: left; }
+    .session-card header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 8px; }
+    .session-card h4 { color: #12324a; font-size: 16px; }
+    .report-table { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; }
+    .report-table th, .report-table td { border-bottom: 1px solid #e3e9ef; padding: 7px 8px; text-align: left; vertical-align: top; }
+    .report-table th { background: #eef4fa; color: #12324a; font-size: 13px; white-space: nowrap; }
+    .report-table td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .report-table-scroll { overflow-x: auto; max-height: 480px; overflow-y: auto; border: 1px solid #e1e8ee; border-radius: 10px; }
+    .report-table-scroll th { position: sticky; top: 0; }
+    .muted { color: #667788; }
+    .report-downloads { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .report-downloads button { margin: 0; }
+
     .chart-box {
       background: #fff;
       border: 1px solid #ddd;
@@ -528,47 +561,85 @@
 		</div>
 
 		<div id="tab-panel-reports" class="tab-panel hidden">
-			<div class="form-row">
-				<label for="report-type">Report Type:</label>
+			<div class="report-filters">
+				<label for="report-type">Report</label>
 				<select id="report-type" onchange="onReportTypeChange()">
-					<option value="all">All Time</option>
-					<option value="daily">Daily</option>
+					<option value="daily" selected>Daily</option>
 					<option value="monthly">Monthly</option>
+					<option value="all">All Time</option>
 				</select>
-				<input type="date" id="report-date" class="hidden" onchange="refreshReports()" />
+				<input type="date" id="report-date" onchange="refreshReports()" />
 				<input type="month" id="report-month" class="hidden" onchange="refreshReports()" />
+				<label for="report-session">Session</label>
+				<select id="report-session" onchange="refreshReports()">
+					<option value="all">Lunch &amp; Dinner</option>
+					<option value="lunch">Lunch</option>
+					<option value="dinner">Dinner</option>
+				</select>
+				<button type="button" onclick="refreshReports()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
 			</div>
+			<div id="report-status" class="report-status"></div>
 			<div class="summary-cards">
 				<div class="summary-card">
 					<div class="value" id="stat-total">0</div>
-					<div class="label">Total feedback entries</div>
+					<div class="label">People gave feedback</div>
 				</div>
 				<div class="summary-card">
-					<div class="value" id="stat-avg">0</div>
-					<div class="label">Average rating</div>
+					<div class="value" id="stat-positive">0</div>
+					<div class="label"><span class="lvl-dot" style="background:#257de0"></span>Positive (Good)</div>
+				</div>
+				<div class="summary-card">
+					<div class="value" id="stat-average">0</div>
+					<div class="label"><span class="lvl-dot" style="background:#8a8a8a"></span>Average</div>
+				</div>
+				<div class="summary-card">
+					<div class="value" id="stat-negative">0</div>
+					<div class="label"><span class="lvl-dot" style="background:#ec4647"></span>Negative (Poor)</div>
 				</div>
 				<div class="summary-card">
 					<div class="value" id="stat-top-complaint">-</div>
-					<div class="label">Most complained food item</div>
+					<div class="label">Most Poor-rated item</div>
 				</div>
 			</div>
-			<div class="charts-row">
-				<div class="chart-box">
-					<canvas id="ratingChart"></canvas>
+			<div id="report-empty" class="report-empty hidden">No feedback for this selection yet.</div>
+			<div id="report-body">
+				<div class="report-chart wide">
+					<h4>Menu items: Good / Average / Poor</h4>
+					<div id="itemChartWrap" class="chart-wrap"><canvas id="itemChart" role="img" aria-label="Good, average and poor ratings for each menu item"></canvas></div>
+					<div id="itemChartNote" class="chart-note"></div>
 				</div>
-				<div class="chart-box">
-					<canvas id="complaintChart"></canvas>
+				<div class="report-chart-row">
+					<div class="report-chart">
+						<h4>Lunch vs dinner (people, by overall rating)</h4>
+						<div class="chart-wrap" style="height:180px"><canvas id="sessionChart" role="img" aria-label="People per session by overall rating"></canvas></div>
+					</div>
+					<div class="report-chart">
+						<h4>When feedback was given</h4>
+						<div class="chart-wrap" style="height:180px"><canvas id="timeChart" role="img" aria-label="People giving feedback per hour"></canvas></div>
+					</div>
+				</div>
+				<h3 class="report-heading">Menu-wise detail</h3>
+				<div id="session-detail"></div>
+				<h3 class="report-heading">Every feedback</h3>
+				<div class="report-table-scroll">
+					<table class="report-table">
+						<thead><tr><th>Date</th><th>Time</th><th>Session</th><th>E.No</th><th>Name</th><th>Department</th><th>Overall</th><th>Loved</th><th>Problems</th></tr></thead>
+						<tbody id="submission-table-body"></tbody>
+					</table>
 				</div>
 			</div>
-			<button onclick="refreshReports()" style="margin-top: 20px;">Refresh Reports</button>
-			<button onclick="downloadJSON()">Download Daily Menu</button>
-			<button id="download-feedback-2">Download Feedback CSV</button>
-			<button onclick="runConnectionTest()">Test Connection</button>
+			<div class="report-downloads">
+				<button type="button" onclick="downloadFeedbackForms()"><i class="bi bi-file-earmark-pdf"></i> Feedback forms (PDF)</button>
+				<button type="button" onclick="downloadFeedbackExcel()"><i class="bi bi-file-earmark-excel"></i> Excel report</button>
+				<button type="button" onclick="downloadJSON()">Download Daily Menu</button>
+				<button type="button" onclick="runConnectionTest()">Test Connection</button>
+			</div>
 		</div>
 	</div>
 
 
   	<script src="assets/js/supabase-sync.js"></script>
+  	<script src="assets/js/reports.js"></script>
   	<script>
 		const menuTableBody = document.getElementById('menu-table-body');
 		const selectedDateElement = document.getElementById('menu-date');
@@ -976,6 +1047,7 @@
 
 		// Logout functionality
 		document.getElementById('logoutBtn').addEventListener('click', () => {
+			sessionStorage.removeItem('canteenAdmin');
 			window.location.href = 'index.html';
 		});
 
@@ -1130,127 +1202,8 @@
 		}
 
 		document.getElementById("download-feedback").addEventListener("click", exportFeedbackCsv);
-		document.getElementById("download-feedback-2").addEventListener("click", exportFeedbackCsv);
 
-		// Normalize a local canteenFeedback entry (rating-only / reasons / goodFood shapes) into flat rows
-		function normalizeLocalFeedback() {
-			const raw = JSON.parse(localStorage.getItem("canteenFeedback")) || [];
-			const rows = [];
-			raw.forEach(entry => {
-				if (entry.reasons && entry.reasons.length > 0) {
-					entry.reasons.forEach(r => rows.push({ date: entry.date, rating: entry.rating, type: 'reason', foodItem: r.foodItem, reason: r.reason }));
-				} else if (Array.isArray(entry.goodFood) && entry.goodFood.length > 0) {
-					entry.goodFood.forEach(item => rows.push({ date: entry.date, rating: entry.rating, type: 'good_food', foodItem: item, reason: null }));
-				} else {
-					rows.push({ date: entry.date, rating: entry.rating, type: 'rating_only', foodItem: null, reason: null });
-				}
-			});
-			return rows;
-		}
-
-		// Fetch feedback from Supabase; fall back to the local cache when offline
-		async function getAllFeedback() {
-			const cloudRows = await cloudFetchFeedback();
-			if (cloudRows) {
-				return cloudRows.map(r => ({ date: r.feedback_date, rating: r.rating, type: r.feedback_type, foodItem: r.food_item, reason: r.reason }));
-			}
-			return normalizeLocalFeedback();
-		}
-
-		async function exportFeedbackCsv() {
-			const rows = await getAllFeedback();
-
-			if (rows.length === 0) {
-				alert("No feedback available to download.");
-				return;
-			}
-
-			let csvContent = "Date,Rating,Food Item,Reason\n";
-			rows.forEach(row => {
-				csvContent += `${row.date},${row.rating},"${row.foodItem || '-'}","${row.reason || '-'}"\n`;
-			});
-
-			const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-			const link = document.createElement("a");
-			link.href = URL.createObjectURL(blob);
-			link.download = "Canteen_Feedback.csv";
-			link.style.display = "none";
-			document.body.appendChild(link);
-			link.click();
-			document.body.removeChild(link);
-		}
-
-		// ---------- Reports dashboard ----------
-		let ratingChartInstance, complaintChartInstance;
-
-		// Default the daily/monthly filters to today so switching the report type has a sensible value
-		document.getElementById('report-date').value = new Date().toISOString().split('T')[0];
-		document.getElementById('report-month').value = new Date().toISOString().slice(0, 7);
-
-		function onReportTypeChange() {
-			const type = document.getElementById('report-type').value;
-			document.getElementById('report-date').classList.toggle('hidden', type !== 'daily');
-			document.getElementById('report-month').classList.toggle('hidden', type !== 'monthly');
-			refreshReports();
-		}
-
-		// Returns the inclusive {start, end} YYYY-MM-DD range for the selected report type, or null for all time
-		function getReportDateRange() {
-			const type = document.getElementById('report-type').value;
-			if (type === 'daily') {
-				const d = document.getElementById('report-date').value;
-				return d ? { start: d, end: d } : null;
-			}
-			if (type === 'monthly') {
-				const m = document.getElementById('report-month').value;
-				if (!m) return null;
-				const [year, month] = m.split('-').map(Number);
-				const lastDay = new Date(year, month, 0).getDate();
-				return { start: `${m}-01`, end: `${m}-${String(lastDay).padStart(2, '0')}` };
-			}
-			return null;
-		}
-
-		async function refreshReports() {
-			const allRows = await getAllFeedback();
-			const range = getReportDateRange();
-			const rows = range ? allRows.filter(r => r.date >= range.start && r.date <= range.end) : allRows;
-
-			document.getElementById('stat-total').textContent = rows.length;
-
-			const avg = rows.length ? (rows.reduce((sum, r) => sum + (r.rating || 0), 0) / rows.length) : 0;
-			document.getElementById('stat-avg').textContent = avg.toFixed(1);
-
-			const complaintCounts = {};
-			rows.filter(r => r.type === 'reason' && r.foodItem).forEach(r => {
-				complaintCounts[r.foodItem] = (complaintCounts[r.foodItem] || 0) + 1;
-			});
-			const sortedComplaints = Object.entries(complaintCounts).sort((a, b) => b[1] - a[1]);
-			document.getElementById('stat-top-complaint').textContent = sortedComplaints.length ? sortedComplaints[0][0] : '-';
-
-			const ratingCounts = [1, 2, 3, 4, 5].map(r => rows.filter(row => row.rating === r).length);
-			const topComplaints = sortedComplaints.slice(0, 5);
-
-			if (ratingChartInstance) ratingChartInstance.destroy();
-			ratingChartInstance = new Chart(document.getElementById('ratingChart'), {
-				type: 'bar',
-				data: {
-					labels: ['1', '2', '3', '4', '5'],
-					datasets: [{ label: 'Feedback count', data: ratingCounts, backgroundColor: '#4facfe' }]
-				},
-				options: { responsive: true, plugins: { title: { display: true, text: 'Rating Distribution' } } }
-			});
-
-			if (complaintChartInstance) complaintChartInstance.destroy();
-			complaintChartInstance = new Chart(document.getElementById('complaintChart'), {
-				type: 'bar',
-				data: {
-					labels: topComplaints.map(e => e[0]),
-					datasets: [{ label: 'Complaints', data: topComplaints.map(e => e[1]), backgroundColor: '#dc3545' }]
-				},
-				options: { indexAxis: 'y', responsive: true, plugins: { title: { display: true, text: 'Top Complaints by Food Item' } } }
-			});
-		}
+		// Reports, downloads and exportFeedbackCsv live in assets/js/reports.js
   </script>
   <div class="app-footer">Built with <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" style="vertical-align:middle;display:inline-block;margin:0 2px"><path fill="#e03535" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> by <strong>Hirotec Team India</strong></div>
 </body>

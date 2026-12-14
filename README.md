@@ -24,6 +24,27 @@ Run [`supabase/schema.sql`](supabase/schema.sql) once in your Supabase project's
 
 If menu writes fail with `duplicate key value violates unique constraint "daily_menu_menu_date_key"`, run [`supabase/fix_daily_menu_meal_uniqueness.sql`](supabase/fix_daily_menu_meal_uniqueness.sql) in the Supabase SQL Editor. This removes the old date-only unique constraint and allows one lunch and one dinner row per date. Failed menu writes remain queued in the browser and retry automatically after the database migration succeeds.
 
+**Session, time and employee details:** run [`supabase/add_feedback_details.sql`](supabase/add_feedback_details.sql) once. It adds `submission_id` (groups one person's rows), `meal_type` (lunch/dinner), `submitted_at`, and the optional `employee_id`, `employee_name`, `employee_department`. Until it has been run, new kiosk feedback stays queued on the device and retries every 30 seconds.
+
+## Reports and downloads (admin)
+
+The **Reports** tab in `menu.html` (admin login required) shows feedback for a day, month or all time, for lunch, dinner or both: Good/Average/Poor counts, a menu-wise chart, lunch vs dinner, feedback by hour, a menu-wise table for each session against the exact menu served, and every individual feedback. Each person's Good/Average/Poor for a menu item is: *Good* if they ticked it as loved, *Poor* if they picked a problem for it (problems go in Remarks), otherwise their overall smiley. Downloads:
+
+- **Feedback forms (PDF)**: one Lunch/Dinner Feed Back Form per person in the paper layout (Date, Time, E.No, Name, Dept, each menu item, Good/Average/Poor, Remarks, Signature). Choose *Save as PDF* in the print dialog.
+- **Excel report**: sheets *Feedback forms* (one row per person per item), *Menu summary* and *Menus served*.
+
+Code: [`assets/js/reports.js`](assets/js/reports.js).
+
+## Daily summary emails
+
+[`supabase/functions/daily-feedback-email`](supabase/functions/daily-feedback-email/index.ts) emails the day's summary over SMTP. It's scheduled at **16:00 IST (lunch)** and **23:00 IST (dinner)**.
+
+1. Deploy the function: `supabase functions deploy daily-feedback-email --no-verify-jwt`. The function checks its own `CRON_SECRET` header instead of a JWT.
+2. Set its secrets in *Project → Edge Functions → Secrets* (or `supabase secrets set`): `SMTP_HOST`, `SMTP_PORT` (465), `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `CRON_SECRET`, and optionally `REPORT_TO` (comma-separated; it defaults to arulfrances.s@hirotecindia.com).
+3. Put the same `CRON_SECRET` into [`supabase/schedule_daily_feedback_email.sql`](supabase/schedule_daily_feedback_email.sql) and run it in the SQL Editor.
+
+Supabase Edge Functions cannot connect out on ports 25 or 587, so the SMTP server must accept **implicit TLS on port 465**.
+
 The client config lives in [`assets/js/supabase-sync.js`](assets/js/supabase-sync.js), shared by `FoodRating.html` and `menu.html`. Update `SUPABASE_URL` / `SUPABASE_ANON_KEY` there if you point this at a different Supabase project.
 
 **Offline-first behavior:** every write (feedback submission, menu update, food item add/delete) is saved to `localStorage` immediately and also attempted against Supabase. If the browser is offline or the request fails, the write is queued in `localStorage` (`pendingSupabaseOps`) and automatically retried the next time the browser comes back online or the page reloads. A small badge in the top-left corner of each page shows the current connection/sync status.

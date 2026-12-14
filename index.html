@@ -281,6 +281,65 @@
     }
     .r-chip:active { background: #d0e4ff; }
     .r-chip.on { background: #0066cc; border-color: #004080; color: #ffffff; }
+    .r-chip.other-chip { border-style: dashed; }
+    .r-chip.other-chip.on { border-style: solid; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Optional employee details screen */
+    #details-form {
+      display: flex; flex-direction: column; gap: 14px;
+      width: 100%; max-width: 760px; margin: 0 auto; padding-top: 6px;
+    }
+    .detail-field {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      width: 100%; text-align: left; cursor: pointer; font-family: inherit;
+      background: #f2f7fc; border: 2px solid #d0e2f2; border-radius: 14px;
+      padding: 16px 20px; touch-action: manipulation;
+    }
+    .detail-field:active { background: #e3f0fc; }
+    .detail-field.filled { border-color: #0066cc; background: #e3f0fc; }
+    .detail-label { font-size: clamp(17px, 1.9vw, 21px); font-weight: 800; color: #0a2540; white-space: nowrap; }
+    .detail-label i { color: #0066cc; margin-right: 6px; }
+    .detail-value {
+      font-size: clamp(17px, 1.9vw, 21px); font-weight: 600; color: #0a2540;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .detail-value:empty::before { content: attr(data-placeholder); color: #8a99ab; font-weight: 500; }
+
+    /* On-screen keyboard (Others - Please Specify, employee details) */
+    #kb-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(5, 20, 40, .55);
+      display: none; align-items: flex-end; justify-content: center;
+    }
+    #kb-overlay.open { display: flex; }
+    #kb-panel {
+      width: min(1100px, 100%); background: #eef3f8;
+      border-radius: 22px 22px 0 0; padding: 18px 18px 22px;
+      box-shadow: 0 -8px 30px rgba(0,0,0,.25);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    #kb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #kb-title { font-size: clamp(18px, 2vw, 24px); font-weight: 800; color: #0a2540; }
+    #kb-count { font-size: 14px; font-weight: 700; color: #557; }
+    #kb-input {
+      width: 100%; font-size: clamp(20px, 2.2vw, 26px); font-weight: 600;
+      padding: 14px 16px; border-radius: 12px; border: 2px solid #0066cc;
+      background: #fff; color: #0a2540; outline: none; font-family: inherit;
+    }
+    #kb-keys { display: flex; flex-direction: column; gap: 8px; }
+    .kb-row { display: flex; gap: 8px; justify-content: center; }
+    .kb-key {
+      flex: 1 1 0; max-width: 92px; min-height: clamp(48px, 6.5vh, 64px);
+      border: none; border-radius: 10px; background: #ffffff; color: #0a2540;
+      font-size: clamp(18px, 2vw, 24px); font-weight: 700; cursor: pointer;
+      box-shadow: 0 2px 0 #b9c7d6; touch-action: manipulation; font-family: inherit;
+    }
+    .kb-key:active { background: #d0e4ff; transform: translateY(1px); box-shadow: none; }
+    .kb-key.wide   { flex-grow: 1.6; max-width: 150px; background: #dfe8f2; }
+    .kb-key.space  { flex-grow: 6; max-width: 520px; }
+    .kb-key.cancel { flex-grow: 2; max-width: 200px; background: #f3d6d6; color: #8a1c1c; }
+    .kb-key.done   { flex-grow: 2; max-width: 200px; background: #0066cc; color: #fff; box-shadow: 0 2px 0 #004080; }
+    .kb-key.on     { background: #0066cc; color: #fff; }
 
     #screen-thanks {
       display: none; flex-direction: column;
@@ -300,6 +359,11 @@
       font-size: clamp(18px, 2.5vw, 26px); font-weight: 800; color: #000000;
       z-index: 20; white-space: nowrap; pointer-events: none;
       text-shadow: 0 1px 4px rgba(255,255,255,0.9);
+    }
+    /* White credits on the main rating screen; black on the follow-up screens */
+    .app-footer.on-main {
+      color: #000000;
+      text-shadow: 0 2px 6px rgba(0,20,50,0.6);
     }
     .app-footer svg {
       width: clamp(20px, 2.8vw, 28px);
@@ -387,15 +451,59 @@
     </div>
   </div>
 
+  <div id="screen-details" class="sel-screen">
+    <div class="screen-header-bar">
+      <div class="screen-header-title-inline">
+        <h1>Add your details</h1>
+        <p class="subtitle">— Optional: tap a box to type, or Skip</p>
+      </div>
+      <div class="screen-actions">
+        <div class="timer-badge-outside">
+          <i class="fas fa-clock"></i> <span id="details-timer-val">15</span>s
+        </div>
+        <button class="top-skip-btn" onclick="finishSubmission(false)" aria-label="Skip">Skip</button>
+        <button class="top-submit-btn" onclick="finishSubmission(true)" aria-label="Submit">Submit</button>
+      </div>
+    </div>
+    <div class="sel-card">
+      <div id="details-form">
+        <button type="button" class="detail-field" data-field="employeeId" data-label="Employee ID" data-max="20">
+          <span class="detail-label"><i class="fas fa-id-badge"></i> Employee ID</span>
+          <span class="detail-value" data-placeholder="Tap to enter"></span>
+        </button>
+        <button type="button" class="detail-field" data-field="name" data-label="Name" data-max="60">
+          <span class="detail-label"><i class="fas fa-user"></i> Name</span>
+          <span class="detail-value" data-placeholder="Tap to enter"></span>
+        </button>
+        <button type="button" class="detail-field" data-field="department" data-label="Department" data-max="60">
+          <span class="detail-label"><i class="fas fa-building"></i> Department</span>
+          <span class="detail-value" data-placeholder="Tap to enter"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="kb-overlay" role="dialog" aria-modal="true" aria-labelledby="kb-title">
+    <div id="kb-panel">
+      <div id="kb-head">
+        <div id="kb-title">Tell us what was wrong</div>
+        <div id="kb-count">0 / 120</div>
+      </div>
+      <input id="kb-input" type="text" inputmode="none" autocomplete="off" maxlength="120"
+             placeholder="Type your feedback here…">
+      <div id="kb-keys"></div>
+    </div>
+  </div>
+
   <div id="screen-thanks">
     <img id="thanks-img" src="images/5.png" alt="">
     <p id="thanks-msg">Thank you for your feedback!</p>
   </div>
 
   <script src="assets/js/supabase-sync.js"></script>
+  <script src="assets/js/food-issues.js"></script>
   <script>
     const IDLE_SECS   = 15;
-    const REASONS_LIST = ['Salty', 'Too Spicy', 'Undercooked', 'Overcooked', 'Not Fresh', 'Too Oily'];
 
     let ratingValue   = null;
     let advancing     = false;
@@ -409,6 +517,7 @@
     const screenLiked   = document.getElementById('screen-liked');
     const screenReasons = document.getElementById('screen-reasons');
     const screenThanks  = document.getElementById('screen-thanks');
+    const screenDetails = document.getElementById('screen-details');
     const thanksImg     = document.getElementById('thanks-img');
     const thanksMsg     = document.getElementById('thanks-msg');
     const adminLink     = document.getElementById('admin-link');
@@ -420,7 +529,7 @@
     const reasonGrid    = document.getElementById('reason-grid');
     const feedbackCountEl = document.getElementById('feedback-count');
 
-    const TIMED = ['screen-liked', 'screen-reasons'];
+    const TIMED = ['screen-liked', 'screen-reasons', 'screen-details'];
 
     // Helper function to format strings to PascalCase
     function toPascalCase(str) {
@@ -445,15 +554,18 @@
 
     function getCurrentMealType() {
       const parts = new Intl.DateTimeFormat('en-IN', {
-        timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false
+        timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
       }).formatToParts(new Date());
-      const h = parseInt(parts.find(p => p.type === 'hour').value, 10);
+      const h = parseInt(parts.find(p => p.type === 'hour').value, 10) % 24;
       const m = parseInt(parts.find(p => p.type === 'minute').value, 10);
-      return (h * 60 + m) >= 1110 ? 'dinner' : 'lunch';
+      return (h * 60 + m) >= DINNER_START_MINUTES ? 'dinner' : 'lunch';
     }
 
+    // Dinner menu starts at 18:00 IST; before that the lunch menu is shown
+    const DINNER_START_MINUTES = 18 * 60;
+
     function showScreen(id) {
-      [screenRating, screenLiked, screenReasons, screenThanks].forEach(el => {
+      [screenRating, screenLiked, screenReasons, screenDetails, screenThanks].forEach(el => {
         el.classList.remove('active');
         if (el.id === 'screen-rating') el.classList.toggle('hidden', id !== 'screen-rating');
       });
@@ -461,13 +573,16 @@
 
       adminLink.classList.toggle('hidden', TIMED.includes(id));
       
-      const isReasonScreen = (id === 'screen-reasons');
+      const isReasonScreen = (id === 'screen-reasons' || id === 'screen-details');   // header would overlap the clock
       istClock.classList.toggle('hidden', isReasonScreen);
       appLogo.classList.toggle('hidden', TIMED.includes(id));
 
+      const footer = document.querySelector('.app-footer');
+      if (footer) footer.classList.toggle('on-main', id === 'screen-rating');
+
       const timed = TIMED.includes(id);
       reloadBtn.classList.toggle('hidden', timed);
-      backBtn.classList.toggle('hidden', !timed);
+      backBtn.classList.toggle('hidden', !timed || id === 'screen-details');
       
       if (timed) { currentScreen = id; startIdle(id); }
       else        { stopIdle(); currentScreen = null; }
@@ -478,6 +593,8 @@
       const reasonsTimerEl = document.getElementById('reasons-timer-val');
       if (likedTimerEl) likedTimerEl.textContent = secs;
       if (reasonsTimerEl) reasonsTimerEl.textContent = secs;
+      const detailsTimerEl = document.getElementById('details-timer-val');
+      if (detailsTimerEl) detailsTimerEl.textContent = secs;
     }
 
     function startIdle(screenId) {
@@ -487,13 +604,15 @@
         updateTimerUI(idleSecsLeft);
         if (idleSecsLeft <= 0) {
           stopIdle();
-          screenId === 'screen-liked' ? submitLiked() : submitReasons();
+          if (screenId === 'screen-liked') submitLiked();
+          else if (screenId === 'screen-reasons') submitReasons();
+          else finishSubmission(true);   // details screen: keep whatever was typed
         }
       }, 1000);
     }
 
     function stopIdle() { clearInterval(idleInterval); idleInterval = null; }
-    document.addEventListener('pointerdown', () => { if (currentScreen) startIdle(currentScreen); }, true);
+    document.addEventListener('pointerdown', () => { if (currentScreen && !kbOpen) startIdle(currentScreen); }, true);
 
     const ratingRow = document.getElementById('rating-row');
     const SMILEYS = [
@@ -521,13 +640,13 @@
         } else if (v === 1) {
           showScreen('screen-reasons');
         } else {
-          saveRatingOnly(); showThanks();
+          showDetails({});
         }
       }, 400);
     }
 
     function skipAction() {
-      stopIdle(); saveRatingOnly(); showThanks();
+      stopIdle(); showDetails({});
     }
 
     function appendLocal(key, data) {
@@ -558,15 +677,19 @@
       if (updated) localStorage.setItem('canteenFeedback', JSON.stringify(local));
     }
 
+    // Rows already queued by supabase-sync.js are retried there; this only re-sends
+    // entries whose first send never happened (e.g. the page closed mid-save).
     async function syncUnsentLocalFeedback() {
       if (typeof cloudSaveFeedback !== 'function') return;
-      
+
       const local = JSON.parse(localStorage.getItem('canteenFeedback') || '[]');
       const unsent = local.filter(e => !e._synced);
       if (!unsent.length) return;
 
       const payload = [];
       unsent.forEach(entry => {
+        if (Array.isArray(entry.rows) && entry.rows.length) { payload.push(...entry.rows); return; }
+        // Older entries saved before submissions carried their own rows
         if (entry.goodFood && entry.goodFood.length) {
           entry.goodFood.forEach(food_item => {
             payload.push({ feedback_date: entry.date, rating: entry.rating, feedback_type: 'good_food', food_item });
@@ -589,43 +712,95 @@
       }
     }
 
-    function saveRatingOnly() {
-      const date = getISTDate();
-      appendLocal('canteenFeedback', { date, rating: ratingValue });
-      cloudSafe([{ feedback_date: date, rating: ratingValue, feedback_type: 'rating_only' }]);
+    // ---- One person's feedback = one submission ----
+    // The choices are held here until the optional details step is finished, then saved
+    // together: one row per item (good_food / reason), or one rating_only row, all sharing
+    // a submission_id, the session (lunch/dinner), the exact time and the optional details.
+    let pendingSubmission = null;
+    const employeeDetails = { employeeId: '', name: '', department: '' };
+
+    function newSubmissionId() {
+      if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+      const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
     }
 
-    function saveLiked(items) {
-      const date = getISTDate();
-      appendLocal('canteenFeedback', { date, rating: ratingValue, goodFood: items });
-      cloudSafe(items.map(food_item => ({
-        feedback_date: date, rating: ratingValue, feedback_type: 'good_food', food_item
-      })));
+    function showDetails({ liked = [], reasons = [] }) {
+      stopIdle();
+      pendingSubmission = { rating: ratingValue, liked, reasons };
+      Object.keys(employeeDetails).forEach(k => employeeDetails[k] = '');
+      renderDetails();
+      showScreen('screen-details');
     }
 
-    function saveReasons(reasons) {
+    function renderDetails() {
+      document.querySelectorAll('.detail-field').forEach(btn => {
+        const value = employeeDetails[btn.dataset.field] || '';
+        btn.querySelector('.detail-value').textContent = value;
+        btn.classList.toggle('filled', !!value);
+      });
+    }
+
+    document.querySelectorAll('.detail-field').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const field = btn.dataset.field;
+        openKeyboard(`Enter your ${btn.dataset.label}`, employeeDetails[field], text => {
+          employeeDetails[field] = text.replace(/\s+/g, ' ').replace(/"/g, "'").trim();
+          renderDetails();
+        }, { max: Number(btn.dataset.max) || 60, capitalise: field !== 'employeeId' });
+      });
+    });
+
+    function finishSubmission(withDetails) {
+      if (!pendingSubmission) return;
+      if (kbOpen) closeKeyboard(true);
+      stopIdle();
+      const sub = pendingSubmission; pendingSubmission = null;
+      const details = withDetails ? { ...employeeDetails } : { employeeId: '', name: '', department: '' };
+
       const date = getISTDate();
-      appendLocal('canteenFeedback', { date, rating: ratingValue, reasons });
-      cloudSafe(reasons.map(r => ({
-        feedback_date: date, rating: ratingValue, feedback_type: 'reason',
-        food_item: r.foodItem, reason: r.reason
-      })));
+      const common = {
+        feedback_date: date,
+        rating: sub.rating,
+        submission_id: newSubmissionId(),
+        meal_type: loadedMeal || getCurrentMealType(),
+        submitted_at: new Date().toISOString(),
+        employee_id: details.employeeId || null,
+        employee_name: details.name || null,
+        employee_department: details.department || null
+      };
+      let rows;
+      if (sub.liked.length) {
+        rows = sub.liked.map(food_item => ({ ...common, feedback_type: 'good_food', food_item }));
+      } else if (sub.reasons.length) {
+        rows = sub.reasons.map(r => ({ ...common, feedback_type: 'reason', food_item: r.foodItem, reason: r.reason }));
+      } else {
+        rows = [{ ...common, feedback_type: 'rating_only' }];
+      }
+
+      appendLocal('canteenFeedback', {
+        date, rating: sub.rating, meal: common.meal_type, submissionId: common.submission_id,
+        submittedAt: common.submitted_at, details,
+        goodFood: sub.liked, reasons: sub.reasons, rows
+      });
+      cloudSafe(rows);
+      showThanks();
     }
 
     function submitLiked() {
-      const items = [...likedGrid.querySelectorAll('.food-chip.on')].map(c => c.dataset.item);
-      items.length ? saveLiked(items) : saveRatingOnly();
-      showThanks();
+      const liked = [...likedGrid.querySelectorAll('.food-chip.on')].map(c => c.dataset.item);
+      showDetails({ liked });
     }
 
     function submitReasons() {
-      const picked = [];
+      const reasons = [];
       reasonGrid.querySelectorAll('.reason-row').forEach(row => {
         row.querySelectorAll('.r-chip.on').forEach(chip =>
-          picked.push({ foodItem: row.dataset.food, reason: chip.dataset.reason }));
+          reasons.push({ foodItem: row.dataset.food, reason: chip.dataset.reason }));
       });
-      picked.length ? saveReasons(picked) : saveRatingOnly();
-      showThanks();
+      showDetails({ reasons });
     }
 
     function buildLikedGrid(items) {
@@ -659,21 +834,158 @@
         
         const chips = document.createElement('div');
         chips.className = 'reason-chips';
-        REASONS_LIST.forEach(r => {
-          const pascalReason = toPascalCase(r);
+        // Options come from the item's own issue list (assets/js/food-issues.js)
+        getFoodIssues(item).forEach(reason => {
           const chip = document.createElement('button');
           chip.type = 'button'; chip.className = 'r-chip';
-          chip.dataset.reason = pascalReason; chip.textContent = pascalReason;
-          chip.addEventListener('click', () => {
-            chip.classList.toggle('on');
-            row.classList.toggle('on', !!row.querySelector('.r-chip.on'));
-          });
+          chip.dataset.reason = reason; chip.textContent = reason;
+          const refreshRow = () => row.classList.toggle('on', !!row.querySelector('.r-chip.on'));
+
+          if (reason === OTHER_ISSUE) {
+            // "Others" opens the on-screen keyboard; the typed text becomes the reason
+            chip.classList.add('other-chip');
+            chip.addEventListener('click', () => {
+              openKeyboard(`${pascalItem}: tell us what was wrong`, chip.dataset.text || '', text => {
+                setOtherChipText(chip, text);
+                refreshRow();
+              });
+            });
+          } else {
+            chip.addEventListener('click', () => {
+              chip.classList.toggle('on');
+              refreshRow();
+            });
+          }
           chips.appendChild(chip);
         });
         row.appendChild(name); row.appendChild(chips);
         reasonGrid.appendChild(row);
       });
     }
+
+    // ---- "Others - Please Specify": chip state + on-screen keyboard ----
+    function setOtherChipText(chip, text) {
+      // Collapse whitespace; swap " for ' so the admin CSV export stays valid
+      text = (text || '').replace(/\s+/g, ' ').replace(/"/g, "'").trim();
+      chip.dataset.text = text;
+      chip.classList.toggle('on', !!text);
+      chip.dataset.reason = text ? `Others: ${text}` : OTHER_ISSUE;
+      chip.textContent    = text ? `Others: ${text}` : OTHER_ISSUE;
+    }
+
+    const kbOverlay = document.getElementById('kb-overlay');
+    const kbInput   = document.getElementById('kb-input');
+    const kbTitle   = document.getElementById('kb-title');
+    const kbCount   = document.getElementById('kb-count');
+    const kbKeys    = document.getElementById('kb-keys');
+    const KB_IDLE_SECS = 45;          // keyboard closes (keeping the text) if left untouched
+    let KB_MAX = 120;                 // set per field by openKeyboard
+    let kbOpen = false, kbShift = true, kbOnDone = null, kbIdleTimer = null, kbAutoCaps = true;
+
+    const KB_LAYOUT = [
+      ['1','2','3','4','5','6','7','8','9','0'],
+      ['q','w','e','r','t','y','u','i','o','p'],
+      ['a','s','d','f','g','h','j','k','l',"'"],
+      ['{shift}','z','x','c','v','b','n','m',',','.','{back}'],
+      ['{cancel}','{space}','{done}']
+    ];
+
+    function buildKeyboard() {
+      kbKeys.innerHTML = '';
+      KB_LAYOUT.forEach(keys => {
+        const row = document.createElement('div'); row.className = 'kb-row';
+        keys.forEach(k => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'kb-key'; b.dataset.key = k;
+          if (k === '{shift}')       { b.classList.add('wide');   b.innerHTML = '<i class="fas fa-arrow-up"></i>'; b.setAttribute('aria-label', 'Shift'); }
+          else if (k === '{back}')   { b.classList.add('wide');   b.innerHTML = '<i class="fas fa-backspace"></i>'; b.setAttribute('aria-label', 'Backspace'); }
+          else if (k === '{space}')  { b.classList.add('space');  b.textContent = 'Space'; }
+          else if (k === '{cancel}') { b.classList.add('cancel'); b.textContent = 'Cancel'; }
+          else if (k === '{done}')   { b.classList.add('done');   b.textContent = 'Done'; }
+          else b.textContent = k;
+          // pointerdown + preventDefault keeps focus (and the caret) in the input
+          b.addEventListener('pointerdown', e => { e.preventDefault(); pressKey(k); });
+          row.appendChild(b);
+        });
+        kbKeys.appendChild(row);
+      });
+      renderShift();
+    }
+
+    function renderShift() {
+      kbKeys.querySelectorAll('.kb-key').forEach(b => {
+        const k = b.dataset.key;
+        if (k.length === 1 && /[a-z]/.test(k)) b.textContent = kbShift ? k.toUpperCase() : k;
+        if (k === '{shift}') b.classList.toggle('on', kbShift);
+      });
+    }
+
+    function insertText(str) {
+      const v = kbInput.value;
+      const start = kbInput.selectionStart ?? v.length, end = kbInput.selectionEnd ?? v.length;
+      const next = (v.slice(0, start) + str + v.slice(end)).slice(0, KB_MAX);
+      kbInput.value = next;
+      const pos = Math.min(start + str.length, next.length);
+      kbInput.setSelectionRange(pos, pos);
+    }
+
+    function pressKey(k) {
+      resetKbIdle();
+      if (k === '{cancel}') return closeKeyboard(false);
+      if (k === '{done}')   return closeKeyboard(true);
+      if (k === '{shift}')  { kbShift = !kbShift; renderShift(); return; }
+      if (k === '{back}') {
+        const v = kbInput.value, s = kbInput.selectionStart ?? v.length, e = kbInput.selectionEnd ?? v.length;
+        if (s !== e) { kbInput.value = v.slice(0, s) + v.slice(e); kbInput.setSelectionRange(s, s); }
+        else if (s > 0) { kbInput.value = v.slice(0, s - 1) + v.slice(s); kbInput.setSelectionRange(s - 1, s - 1); }
+      } else {
+        insertText(k === '{space}' ? ' ' : (kbShift ? k.toUpperCase() : k));
+        if (kbShift && k !== '{space}') { kbShift = false; renderShift(); }   // one-shot capital
+      }
+      updateKbCount();
+    }
+
+    function updateKbCount() {
+      kbCount.textContent = `${kbInput.value.length} / ${KB_MAX}`;
+      // Capitalise again after ". " so sentences start with a capital
+      if (kbAutoCaps && !kbShift && (kbInput.value === '' || /[.!?]\s$/.test(kbInput.value))) { kbShift = true; renderShift(); }
+    }
+
+    function resetKbIdle() {
+      clearTimeout(kbIdleTimer);
+      kbIdleTimer = setTimeout(() => { if (kbOpen) closeKeyboard(true); }, KB_IDLE_SECS * 1000);
+    }
+
+    function openKeyboard(title, initialText, onDone, { max = 120, capitalise = true } = {}) {
+      if (!kbKeys.children.length) buildKeyboard();
+      kbOpen = true; kbOnDone = onDone;
+      stopIdle();                                  // the 15s screen timer pauses while typing
+      KB_MAX = max; kbInput.maxLength = max; kbAutoCaps = capitalise;
+      kbTitle.textContent = title;
+      kbInput.value = (initialText || '').slice(0, max);
+      kbShift = capitalise && kbInput.value === ''; renderShift(); updateKbCount();
+      kbOverlay.classList.add('open');
+      kbInput.focus(); kbInput.setSelectionRange(kbInput.value.length, kbInput.value.length);
+      resetKbIdle();
+    }
+
+    function closeKeyboard(save) {
+      if (!kbOpen) return;
+      kbOpen = false; clearTimeout(kbIdleTimer);
+      kbOverlay.classList.remove('open'); kbInput.blur();
+      if (save && kbOnDone) kbOnDone(kbInput.value);
+      kbOnDone = null;
+      if (currentScreen) startIdle(currentScreen);  // resume the screen timer
+    }
+
+    // A physical keyboard also works: Enter = Done, Escape = Cancel
+    kbInput.addEventListener('input', () => { resetKbIdle(); updateKbCount(); });
+    kbInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter')  { e.preventDefault(); closeKeyboard(true); }
+      if (e.key === 'Escape') { e.preventDefault(); closeKeyboard(false); }
+    });
+    // Tapping the dimmed area outside the keyboard keeps what was typed
+    kbOverlay.addEventListener('pointerdown', e => { if (e.target === kbOverlay) { e.preventDefault(); closeKeyboard(true); } });
 
     function primeAudio() {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -717,7 +1029,10 @@
       stopIdle(); ratingValue = null; advancing = false; currentScreen = null;
       document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('picked'));
       likedGrid.querySelectorAll('.food-chip.on').forEach(c => c.classList.remove('on'));
+      if (kbOpen) closeKeyboard(false);
+      pendingSubmission = null;
       reasonGrid.querySelectorAll('.r-chip.on').forEach(c => c.classList.remove('on'));
+      reasonGrid.querySelectorAll('.r-chip.other-chip').forEach(c => setOtherChipText(c, ''));
       reasonGrid.querySelectorAll('.reason-row.on').forEach(r => r.classList.remove('on'));
       showScreen('screen-rating');
     }
@@ -754,7 +1069,9 @@
         try {
           const rows = await cloudFetchFeedback();
           if (Array.isArray(rows)) {
-            const cloudTodayCount = rows.filter(r => r.feedback_date === today).length;
+            // One person can create several rows (one per item); count each submission once
+            const todayRows = rows.filter(r => r.feedback_date === today);
+            const cloudTodayCount = new Set(todayRows.map(r => r.submission_id || r.id)).size;
             todayCount = cloudTodayCount;
             feedbackCountEl.textContent = todayCount;
 
@@ -781,22 +1098,36 @@
     const tickClock = () => istClock.textContent = istFmt.format(new Date());
     tickClock(); setInterval(tickClock, 1000);
 
+    let loadedMenuKey = null, loadedMeal = null;
+    async function loadMenuForCurrentMeal() {
+      loadedMeal = getCurrentMealType();
+      loadedMenuKey = `${getISTDate()}_${loadedMeal}`;
+      const items = await getTodayMenuItems();
+      buildLikedGrid(items);
+      buildReasonGrid(items);
+    }
+
     document.addEventListener('contextmenu', e => e.preventDefault());
 
     document.addEventListener('DOMContentLoaded', async () => {
       initFeedbackCount();
       
-      const items = await getTodayMenuItems();
-      if (items.length) {
-        buildLikedGrid(items);
-        buildReasonGrid(items);
-      }
+      await loadMenuForCurrentMeal();
+
+      // Switch lunch → dinner at 18:00 IST (and to the new day's menu after midnight)
+      // without interrupting a guest who is mid-feedback.
+      setInterval(() => {
+        const key = `${getISTDate()}_${getCurrentMealType()}`;
+        if (key !== loadedMenuKey && currentScreen === null && ratingValue === null) {
+          loadMenuForCurrentMeal();
+        }
+      }, 30000);
 
       setInterval(syncUnsentLocalFeedback, 30000);
       window.addEventListener('online', syncUnsentLocalFeedback);
     });
   </script>
 
-  <div class="app-footer">Built with <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#e03535" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> by <strong>Hirotec Team India</strong></div>
+  <div class="app-footer on-main">Built with <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#e03535" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> by <strong>Hirotec Team India</strong></div>
 </body>
 </html>

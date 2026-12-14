@@ -163,6 +163,31 @@ async function cloudFetchFeedback() {
   }
 }
 
+// Fetches feedback rows for an inclusive YYYY-MM-DD range (either end optional),
+// page by page: Supabase returns at most 1000 rows per request.
+async function cloudFetchFeedbackRange(startDate, endDate) {
+  try {
+    if (!navigator.onLine) throw new Error("offline");
+    const PAGE = 1000;
+    const all = [];
+    for (let from = 0; ; from += PAGE) {
+      let query = sbClient.from("feedback").select("*");
+      if (startDate) query = query.gte("feedback_date", startDate);
+      if (endDate) query = query.lte("feedback_date", endDate);
+      const { data, error } = await query
+        .order("feedback_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .range(from, from + PAGE - 1);
+      if (error) throw error;
+      all.push(...data);
+      if (data.length < PAGE) break;
+    }
+    return all;
+  } catch (err) {
+    return null;
+  }
+}
+
 // ---------- Daily Menu ----------
 async function cloudUpsertDailyMenu(date, items, mealType = 'lunch') {
   return saveOrQueue({
