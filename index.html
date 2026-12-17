@@ -294,6 +294,40 @@
     /* Typed remark: uses the free space on the line, shortened with … if it is longer */
     .r-chip.other-chip.on { border-style: solid; white-space: nowrap; flex: 1 1 84px; min-width: 0; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
 
+    /* Idle screen: bubbles float up until someone touches the screen */
+    #idle-bubbles {
+      position: fixed; inset: 0; z-index: 90; overflow: hidden; cursor: pointer;
+      opacity: 0; pointer-events: none; transition: opacity .6s ease;
+    }
+    #idle-bubbles.show { opacity: 1; pointer-events: auto; }
+    .bubble {
+      position: absolute; bottom: -160px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.75);
+      background: radial-gradient(circle at 30% 28%, rgba(255,255,255,.95) 0 9%, rgba(255,255,255,.35) 10% 28%, var(--tint) 60%);
+      animation: bubble-rise var(--dur) linear var(--delay) infinite;
+      will-change: transform;
+    }
+    #idle-bubbles:not(.show) .bubble { animation-play-state: paused; }
+    @keyframes bubble-rise {
+      0%   { transform: translate(0, 0) scale(.85); }
+      25%  { transform: translate(var(--sway), -32vh) scale(.95); }
+      50%  { transform: translate(0, -64vh) scale(1); }
+      75%  { transform: translate(calc(var(--sway) * -1), -96vh) scale(1.03); }
+      100% { transform: translate(0, -130vh) scale(1.05); }
+    }
+    #idle-prompt {
+      position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%);
+      background: rgba(255,255,255,.95); color: #0a2540; border-radius: 999px;
+      padding: 14px 30px; font-size: clamp(18px, 2.6vw, 30px); font-weight: 800; white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0,30,70,.25); animation: prompt-pulse 2.4s ease-in-out infinite;
+    }
+    #idle-prompt i { color: #0066cc; margin-right: 10px; }
+    @keyframes prompt-pulse { 50% { transform: translateX(-50%) scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) {
+      .bubble { animation: none; bottom: auto; top: var(--top); }
+      #idle-prompt { animation: none; }
+    }
+
     /* Optional employee details screen */
     #details-form {
       display: flex; flex-direction: column; gap: 14px;
@@ -502,6 +536,10 @@
         </button>
       </div>
     </div>
+  </div>
+
+  <div id="idle-bubbles" aria-hidden="true">
+    <div id="idle-prompt"><i class="fas fa-hand-pointer"></i> Tap anywhere to rate your meal</div>
   </div>
 
   <div id="kb-overlay" role="dialog" aria-modal="true" aria-labelledby="kb-title">
@@ -1120,6 +1158,35 @@
     });
     const tickClock = () => istClock.textContent = istFmt.format(new Date());
     tickClock(); setInterval(tickClock, 1000);
+
+    // ---- Idle bubbles: shown on the first screen after a while with no touch ----
+    const IDLE_BUBBLES_SECS = 30;
+    const idleBubbles = document.getElementById('idle-bubbles');
+    const BUBBLE_TINTS = ['rgba(0,102,204,.28)', 'rgba(255,140,40,.32)', 'rgba(236,72,153,.26)', 'rgba(16,185,129,.28)', 'rgba(250,204,21,.34)'];
+    let lastTouchAt = Date.now();
+
+    (function makeBubbles() {
+      const count = window.innerWidth < 900 ? 14 : 20;   // fewer on the small kiosk display
+      for (let i = 0; i < count; i++) {
+        const b = document.createElement('span');
+        const size = Math.round(36 + Math.random() * 110);
+        const dur = 10 + Math.random() * 10;
+        b.className = 'bubble';
+        b.style.cssText = `width:${size}px;height:${size}px;left:${Math.random() * 96}%;`
+          + `--tint:${BUBBLE_TINTS[i % BUBBLE_TINTS.length]};--dur:${dur.toFixed(1)}s;`
+          + `--delay:${(-Math.random() * dur).toFixed(1)}s;--sway:${Math.round(20 + Math.random() * 50)}px;--top:${Math.round(Math.random() * 85)}%`;
+        idleBubbles.appendChild(b);
+      }
+    })();
+
+    function hideIdleBubbles() { idleBubbles.classList.remove('show'); lastTouchAt = Date.now(); }
+    // The first touch only wakes the screen; it never lands on a smiley underneath
+    idleBubbles.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); hideIdleBubbles(); });
+    ['pointerdown', 'keydown'].forEach(evt => document.addEventListener(evt, () => { lastTouchAt = Date.now(); }, true));
+    setInterval(() => {
+      const onFirstScreen = currentScreen === null && !advancing && !screenRating.classList.contains('hidden');
+      if (onFirstScreen && !kbOpen && Date.now() - lastTouchAt >= IDLE_BUBBLES_SECS * 1000) idleBubbles.classList.add('show');
+    }, 1000);
 
     let loadedMenuKey = null, loadedMeal = null;
     async function loadMenuForCurrentMeal() {
